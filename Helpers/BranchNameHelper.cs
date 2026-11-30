@@ -26,6 +26,14 @@ public static class BranchNameHelper
         return clean.Length <= maxLength ? clean : clean[..maxLength];
     }
 
+    public static string MakeReviewBranchName(string folderName)
+    {
+        var safe = Regex.Replace(folderName.Trim(), "[^A-Za-z0-9._-]", "-");
+        safe = Regex.Replace(safe, "-{2,}", "-").Trim('-', '.');
+
+        return $"review/{(string.IsNullOrWhiteSpace(safe) ? "review" : safe)}";
+    }
+
     private static string RemoveOriginPrefix(string branchName)
     {
         var clean = branchName.Trim();

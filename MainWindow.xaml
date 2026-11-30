@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="WorktreeReviewTool.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:models="using:WorktreeReviewTool.Models"
+    Title="Git Worktree Review">
+
+    <Window.SystemBackdrop>
+        <MicaBackdrop />
+    </Window.SystemBackdrop>
+
+    <Grid x:Name="RootGrid" Padding="24,16,24,16" RowSpacing="12" Loaded="RootGrid_Loaded">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Grid Grid.Row="0" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Style="{StaticResource TitleTextBlockStyle}" Text="Git Worktree Review" />
+                <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           Text="Review branches in separate worktrees without touching your working branch." />
+            </StackPanel>
+            <ToggleSwitch x:Name="DryRunToggle" Grid.Column="1" VerticalAlignment="Center"
+                          Header="Dry run" OffContent="Off" OnContent="On" Toggled="DryRunToggle_Toggled" />
+        </Grid>
+
+        <!-- Status -->
+        <StackPanel Grid.Row="1" Spacing="4">
+            <ProgressBar x:Name="BusyBar" IsIndeterminate="True" Visibility="Collapsed" />
+            <InfoBar x:Name="StatusInfoBar" IsOpen="False" />
+        </StackPanel>
+
+        <!-- Repository -->
+        <Grid Grid.Row="2" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <ComboBox x:Name="RepoComboBox" Header="Repository" HorizontalAlignment="Stretch"
+                      PlaceholderText="Select a repository" SelectionChanged="RepoComboBox_SelectionChanged">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="models:RepoConfig">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" />
+                            <TextBlock Text="{x:Bind Path}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <Button x:Name="BrowseRepoButton" Grid.Column="1" VerticalAlignment="Bottom"
+                    Content="Browse..." Click="BrowseRepoButton_Click"
+                    ToolTipService.ToolTip="Use any local git repository for this session" />
+        </Grid>
+
+        <!-- Create worktree -->
+        <Border Grid.Row="3" Padding="16" CornerRadius="8"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+            <StackPanel Spacing="12">
+                <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="Set up a review worktree" />
+                <Grid ColumnSpacing="8" RowSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBox x:Name="BranchTextBox" Grid.ColumnSpan="2" Header="Branch to review"
+                             PlaceholderText="feature/ABC-123-long-name" TextChanged="BranchTextBox_TextChanged" />
+                    <TextBox x:Name="LocationTextBox" Grid.Row="1" Header="Worktree location"
+                             PlaceholderText="Folder the worktree will be created in"
+                             TextChanged="LocationTextBox_TextChanged" />
+                    <Button x:Name="BrowseLocationButton" Grid.Row="1" Grid.Column="1" VerticalAlignment="Bottom"
+                            Content="Browse..." Click="BrowseLocationButton_Click"
+                            ToolTipService.ToolTip="Choose the parent folder for the worktree" />
+                </Grid>
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="PlanPreviewText" VerticalAlignment="Center" TextWrapping="Wrap"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <CheckBox x:Name="OpenAfterCreateCheckBox" Grid.Column="1" Content="Open in editor" IsChecked="False" />
+                    <CheckBox x:Name="ReviewAfterCreateCheckBox" Grid.Column="2" Content="Start Devin review" IsChecked="True"
+                              ToolTipService.ToolTip="Open a Windows Terminal tab running Devin CLI with the review prompt" />
+                    <Button x:Name="CreateButton" Grid.Column="3" Style="{StaticResource AccentButtonStyle}"
+                            Content="Create worktree" Click="CreateButton_Click" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- Existing worktrees -->
+        <Grid Grid.Row="4" RowSpacing="8">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="WorktreesHeaderText" Style="{StaticResource SubtitleTextBlockStyle}"
+                           VerticalAlignment="Center" Text="Existing worktrees" />
+                <Button x:Name="RefreshButton" Grid.Column="1" Click="RefreshButton_Click"
+                        ToolTipService.ToolTip="Refresh">
+                    <SymbolIcon Symbol="Refresh" />
+                </Button>
+                <Button x:Name="RemoveSelectedButton" Grid.Column="2" Content="Remove selected"
+                        IsEnabled="False" Click="RemoveSelectedButton_Click" />
+                <Button x:Name="RemoveAllButton" Grid.Column="3" Content="Remove all"
+                        IsEnabled="False" Click="RemoveAllButton_Click" />
+            </Grid>
+
+            <Grid Grid.Row="1" Padding="56,0,16,0" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="3*" />
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="110" />
+                    <ColumnDefinition Width="130" />
+                    <ColumnDefinition Width="220" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Path" Style="{StaticResource CaptionTextBlockStyle}" />
+                <TextBlock Grid.Column="1" Text="Branch" Style="{StaticResource CaptionTextBlockStyle}" />
+                <TextBlock Grid.Column="2" Text="Status" Style="{StaticResource CaptionTextBlockStyle}" />
+                <TextBlock Grid.Column="3" Text="Last modified" Style="{StaticResource CaptionTextBlockStyle}" />
+            </Grid>
+
+            <Border Grid.Row="2" CornerRadius="8"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <Grid>
+                    <ListView x:Name="WorktreeListView" SelectionMode="Multiple"
+                              SelectionChanged="WorktreeListView_SelectionChanged">
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="models:WorktreeRow">
+                                <Grid ColumnSpacing="12" Padding="0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="3*" />
+                                        <ColumnDefinition Width="2*" />
+                                        <ColumnDefinition Width="110" />
+                                        <ColumnDefinition Width="130" />
+                                        <ColumnDefinition Width="220" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{x:Bind Path}" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Path}" />
+                                    <TextBlock Grid.Column="1" Text="{x:Bind Branch}" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Branch}" />
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <FontIcon Glyph="&#xE7BA;" FontSize="14" Visibility="{x:Bind HasChanges}"
+                                                  Foreground="{ThemeResource SystemFillColorCautionBrush}" />
+                                        <TextBlock Text="{x:Bind Status}" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="3" Text="{x:Bind LastModified}" VerticalAlignment="Center" />
+                                    <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right">
+                                        <Button Content="Review" Click="ReviewWorktreeButton_Click"
+                                                ToolTipService.ToolTip="Start a Devin review for this worktree" />
+                                        <Button Content="Open" Click="OpenWorktreeButton_Click" />
+                                        <Button Content="Remove" Click="RemoveWorktreeButton_Click" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                    <TextBlock x:Name="EmptyListText" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               Text="No extra worktrees for this repository." />
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Output -->
+        <Expander Grid.Row="5" Header="Output" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+            <ScrollViewer x:Name="LogScrollViewer" Height="180" HorizontalScrollBarVisibility="Auto"
+                          HorizontalScrollMode="Auto" VerticalScrollBarVisibility="Auto">
+                <TextBlock x:Name="LogTextBlock" FontFamily="Consolas" IsTextSelectionEnabled="True" />
+            </ScrollViewer>
+        </Expander>
+    </Grid>
+</Window>

@@ -7,10 +7,10 @@ namespace WorktreeReviewTool.Services;
 
 public sealed class GitService
 {
-    private readonly ConsoleLogger _logger;
+    private readonly AppLogger _logger;
     private readonly DryRunContext _dryRun;
 
-    public GitService(ConsoleLogger logger, DryRunContext dryRun)
+    public GitService(AppLogger logger, DryRunContext dryRun)
     {
         _logger = logger;
         _dryRun = dryRun;
@@ -55,11 +55,34 @@ public sealed class GitService
 
     public bool IsGitRepository(string repoPath)
     {
-        if (_dryRun.IsEnabled)
-            return Directory.Exists(repoPath);
-
         var result = ProcessRunner.Run("git", repoPath, "rev-parse", "--is-inside-work-tree");
         return result.ExitCode == 0 && result.StandardOutput.Trim().Equals("true", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public string? GetTopLevel(string path)
+    {
+        var result = ProcessRunner.Run("git", path, "rev-parse", "--show-toplevel");
+        var topLevel = result.StandardOutput.Trim();
+
+        return result.ExitCode == 0 && !string.IsNullOrWhiteSpace(topLevel) ? Path.GetFullPath(topLevel) : null;
+    }
+
+    public string? GetUpstream(string worktreePath)
+    {
+        var result = ProcessRunner.Run("git", worktreePath, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}");
+        var upstream = result.StandardOutput.Trim();
+
+        return result.ExitCode == 0 && !string.IsNullOrWhiteSpace(upstream) ? upstream : null;
+    }
+
+    public string GetDefaultBranch(string repoPath, string fallback = "main")
+    {
+        var result = ProcessRunner.Run("git", repoPath, "symbolic-ref", "--short", "refs/remotes/origin/HEAD");
+        var branch = result.StandardOutput.Trim();
+
+        return result.ExitCode == 0 && !string.IsNullOrWhiteSpace(branch)
+            ? BranchNameHelper.GetRemoteBranchName(branch)
+            : fallback;
     }
 
     private void Run(string workingDirectory, params string[] arguments)
@@ -72,23 +95,17 @@ public sealed class GitService
         var result = ProcessRunner.Run("git", workingDirectory, arguments);
 
         if (!string.IsNullOrWhiteSpace(result.StandardOutput))
-            Console.WriteLine(result.StandardOutput.Trim());
+            _logger.Info(result.StandardOutput.Trim());
 
         if (!string.IsNullOrWhiteSpace(result.StandardError))
-            Console.WriteLine(result.StandardError.Trim());
+            _logger.Info(result.StandardError.Trim());
 
         if (result.ExitCode != 0)
             throw new GitCommandException(workingDirectory, arguments, result.ExitCode, result.StandardError, result.StandardOutput);
     }
 
-    private string Capture(string workingDirectory, params string[] arguments)
+    private static string Capture(string workingDirectory, params string[] arguments)
     {
-        if (_dryRun.IsEnabled)
-        {
-            LogDryRunCommand(arguments);
-            return "";
-        }
-
         var result = ProcessRunner.Run("git", workingDirectory, arguments);
 
         if (result.ExitCode != 0)
@@ -99,17 +116,7 @@ public sealed class GitService
 
     private void LogCommand(IReadOnlyList<string> arguments)
     {
-        if (_dryRun.IsEnabled)
-        {
-            LogDryRunCommand(arguments);
-            return;
-        }
-
-        _logger.Command($"\n> git {CommandDisplay.Format(arguments)}");
-    }
-
-    private void LogDryRunCommand(IReadOnlyList<string> arguments)
-    {
-        _logger.Command($"[DRY RUN] git {CommandDisplay.Format(arguments)}");
+        var prefix = _dryRun.IsEnabled ? "[DRY RUN] " : "> ";
+        _logger.Command($"{prefix}git {CommandDisplay.Format(arguments)}");
     }
 }

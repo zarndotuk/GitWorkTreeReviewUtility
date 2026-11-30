@@ -18,5 +18,10 @@
         "EnableTrace": false
       }
     }
-  ]
+  ],
+  "Devin": {
+    "Path": null,
+    "PermissionMode": null,
+    "ReviewPrompt": null
+  }
 }

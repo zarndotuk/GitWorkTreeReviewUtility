@@ -5,10 +5,10 @@ namespace WorktreeReviewTool.Services;
 
 public sealed class ReviewToolLauncher
 {
-    private readonly ConsoleLogger _logger;
+    private readonly AppLogger _logger;
     private readonly DryRunContext _dryRun;
 
-    public ReviewToolLauncher(ConsoleLogger logger, DryRunContext dryRun)
+    public ReviewToolLauncher(AppLogger logger, DryRunContext dryRun)
     {
         _logger = logger;
         _dryRun = dryRun;

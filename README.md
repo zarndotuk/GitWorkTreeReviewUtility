@@ -1,6 +1,6 @@
 # Git Worktree Review Utility
 
-A .NET 9 console app for creating and removing Git worktrees used during code review.
+A .NET 9 WinUI 3 desktop app (Windows App SDK) for creating and removing Git worktrees used during code review.
 
 This utility helps developers review branches without switching away from their current working branch. It creates a separate Git worktree for the branch being reviewed, opens it in a configured editor such as VS Code or Windsurf, and later removes the worktree when the review is complete.
 
@@ -8,7 +8,10 @@ This utility helps developers review branches without switching away from their 
 
 ## Features
 
-- Select a configured repository from `repos.json`.
+- Select a configured repository from `repos.json`, or browse to any local Git repository for the session.
+- Enter the branch to review and choose where the worktree is created (suggested automatically, editable, or picked with a folder browser).
+- See every extra worktree for the selected repository with its branch, clean/dirty status, and last-modified time.
+- Remove a single worktree, the selected ones, or all of them at once.
 - Fetch the configured main branch and selected source branch from `origin`.
 - Create a review worktree from the remote source branch.
 - Open the created worktree in the configured review tool, usually VS Code or Windsurf.
@@ -17,8 +20,7 @@ This utility helps developers review branches without switching away from their 
 - Keep the main repository branch unchanged.
 - Support dry-run mode.
 - Detect dirty worktrees before removal.
-- Use colored console output for easier scanning.
-- Support Windows and macOS configuration.
+- Show all Git commands and their output in the Output panel.
 
 ---
 
@@ -42,7 +44,8 @@ It creates a separate working folder for the review branch while leaving your ma
 
 ### Windows
 
-- .NET 9 SDK
+- Windows 10 1809 (build 17763) or later
+- .NET 9 SDK (the Windows App SDK runtime is bundled in the build output)
 - Git for Windows
 - VS Code or Windsurf
 - Git Credential Manager configured if using HTTPS remotes
@@ -56,22 +59,6 @@ where code
 where code.cmd
 where windsurf
 where windsurf.cmd
-```
-
-### macOS
-
-- .NET 9 SDK
-- Git
-- VS Code or Windsurf
-- Git credentials configured through Git Credential Manager, SSH, or macOS Keychain
-
-Check your setup:
-
-```bash
-dotnet --version
-git --version
-which code
-which windsurf
 ```
 
 ---
@@ -107,23 +94,15 @@ Do not commit your real `repos.json` because it may contain:
 
 Copy the sample config into a real local config file.
 
-### Windows PowerShell
-
 ```powershell
 copy repos.sample.json repos.json
-```
-
-### macOS / Linux
-
-```bash
-cp repos.sample.json repos.json
 ```
 
 Then edit `repos.json` with your real local repository paths.
 
 ---
 
-## Example `repos.json` for Windows
+## Example `repos.json`
 
 ### VS Code
 
@@ -193,64 +172,11 @@ Example:
 
 ---
 
-## Example `repos.json` for macOS
-
-### VS Code
-
-```json
-{
-  "Repositories": [
-    {
-      "Name": "Example Repo",
-      "Path": "/Users/yourname/Develop/example-repo",
-      "MainBranch": "main",
-      "WorktreeRoot": "/Users/yourname/Develop",
-      "ReviewCommand": "code",
-      "ReviewArguments": [
-        "-n",
-        "."
-      ],
-      "GitCommandOptions": {
-        "TimeoutSeconds": 300,
-        "DisableTerminalPrompt": true,
-        "EnableTrace": false
-      }
-    }
-  ]
-}
-```
-
-### Windsurf
-
-```json
-{
-  "Repositories": [
-    {
-      "Name": "Example Repo",
-      "Path": "/Users/yourname/Develop/example-repo",
-      "MainBranch": "main",
-      "WorktreeRoot": "/Users/yourname/Develop",
-      "ReviewCommand": "windsurf",
-      "ReviewArguments": [
-        "."
-      ],
-      "GitCommandOptions": {
-        "TimeoutSeconds": 300,
-        "DisableTerminalPrompt": true,
-        "EnableTrace": false
-      }
-    }
-  ]
-}
-```
-
----
-
 ## Config Fields
 
 ### `Name`
 
-Display name shown in the repository selection menu.
+Display name shown in the Repository list.
 
 ```json
 "Name": "Example Repo"
@@ -260,16 +186,8 @@ Display name shown in the repository selection menu.
 
 The path to the main repository.
 
-Windows example:
-
 ```json
 "Path": "C:\\Develop\\example-repo"
-```
-
-macOS example:
-
-```json
-"Path": "/Users/yourname/Develop/example-repo"
 ```
 
 The app runs Git commands from this repository path.
@@ -290,38 +208,16 @@ The app does not switch to this branch. It only fetches the latest remote refere
 
 The folder where review worktrees will be created.
 
-Windows example:
-
 ```json
 "WorktreeRoot": "C:\\Develop"
-```
-
-macOS example:
-
-```json
-"WorktreeRoot": "/Users/yourname/Develop"
 ```
 
 ### `ReviewCommand`
 
 The command used to open the created worktree.
 
-Windows example:
-
 ```json
 "ReviewCommand": "cmd.exe"
-```
-
-macOS example:
-
-```json
-"ReviewCommand": "code"
-```
-
-or:
-
-```json
-"ReviewCommand": "windsurf"
 ```
 
 ### `ReviewArguments`
@@ -397,21 +293,29 @@ Use this only when troubleshooting Git authentication, remote, or network issues
 
 ## Running the App
 
-Build the project:
+Build the project (the default platform is x64; pass `-p:Platform=ARM64` for ARM devices):
 
-```bash
-dotnet build
+```powershell
+dotnet build -c Release
 ```
 
-Run the project:
+Run the app:
 
-```bash
+```powershell
 dotnet run
 ```
 
-Publish the project:
+or start the built executable directly:
 
-```bash
+```text
+bin\x64\Release\net9.0-windows10.0.19041.0\win-x64\GitWorkTreeUtility.exe
+```
+
+The app reads `repos.json` from the folder that contains the executable. The build copies it there.
+
+Publish the project (output: `bin\x64\Release\net9.0-windows10.0.19041.0\win-x64\publish\`, requires the .NET 9 Desktop Runtime on the target machine):
+
+```powershell
 dotnet publish -c Release
 ```
 
@@ -419,60 +323,47 @@ dotnet publish -c Release
 
 ## Typical Workflow
 
-1. Start the utility.
-
-```bash
-dotnet run
-```
-
-2. Select a repository from the menu.
-
-```text
-Preconfigured repositories:
-1. Example Repo - C:\Develop\example-repo
-
-Select repo: 1
-```
-
-3. Enter the branch you want to review.
-
-```text
-Enter source branch name: feature/ju
-```
-
-4. The app fetches the configured main branch and source branch.
-
-5. The app creates a review worktree.
-
-6. The app opens the new worktree in VS Code or Windsurf.
-
-7. When review is complete, run the utility again and choose the remove option.
+1. Start the app. Repositories from `repos.json` are validated and appear in the **Repository** list. Validation details are written to the **Output** panel.
+2. Pick a repository, or click **Browse...** to use any local Git repository for this session.
+3. Under **Set up a review worktree**, enter the branch to review, for example `feature/ABC-123-long-name`.
+4. Check the **Worktree location**. A path is suggested from `WorktreeRoot`. You can edit it or click **Browse...** to choose a different parent folder.
+5. Click **Create worktree**. The app fetches the main branch and the source branch, creates the worktree on a `review/*` branch, then starts a Devin review in a terminal tab if **Start Devin review** is checked (see [Devin Review](#devin-review)). Tick **Open in editor** to also open the folder in your editor.
+6. When the review is done, remove worktrees from the **Existing worktrees** list: **Remove** on a row, **Remove selected** for checked rows, or **Remove all**.
 
 ---
 
-## Console Output
+## Devin Review
 
-The console uses color to make important output easier to scan:
+After creating a worktree, the app can start a Devin review automatically. With **Start Devin review** checked (the default), it:
 
-- Git commands: cyan
-- Success messages: green
-- Warnings: yellow
-- Errors: red
-- Prompts: default console color
+1. Writes a review prompt to `%TEMP%\GitWorktreeReview\prompts\<worktree-folder>.md`. The prompt is kept outside the worktree so it never shows up in the diff.
+2. Opens a Windows Terminal tab in the new worktree running the Devin CLI with `--prompt-file`. If Windows Terminal isn't installed, it uses a `cmd.exe` window instead.
+
+The default prompt tells Devin to use the `review-mr` skill and gives it the review branch, the source branch and the base branch (`origin/<MainBranch>`), so the skill doesn't have to guess the MR target. The session stays interactive, so you can ask follow-up questions in the same tab.
+
+To review an existing worktree again, click **Review** on its row. The source branch is read from the worktree's upstream.
+
+Optional settings go in a top-level `Devin` section of `repos.json`:
+
+```json
+"Devin": {
+  "Path": null,
+  "PermissionMode": null,
+  "ReviewPrompt": null
+}
+```
+
+- `Path`: path to `devin.exe`. When empty, the CLI bundled with Devin Desktop is used (`%LOCALAPPDATA%\Programs\Devin\resources\app\extensions\windsurf\devin\bin\devin.exe`). Environment variables are expanded.
+- `PermissionMode`: passed as `--permission-mode`, for example `normal` or `smart`. When empty, the CLI default is used.
+- `ReviewPrompt`: your own prompt template. Available placeholders: `{repoName}`, `{worktreePath}`, `{reviewBranch}`, `{sourceRef}`, `{baseRef}`.
 
 ---
 
 ## Dry-Run Mode
 
-Use menu option `3` to toggle dry-run mode for the current app session.
+Use the **Dry run** toggle to turn dry-run mode on for the current app session.
 
-When dry-run mode is enabled, the header shows:
-
-```text
-[DRY RUN ENABLED]
-```
-
-The app prints commands that would run, but it does not execute Git commands and does not open VS Code or Windsurf.
+When dry-run mode is on, the window title shows `[DRY RUN]`. The app writes the commands it would run to the Output panel, but it does not run any Git command that changes something and does not open VS Code or Windsurf. Read-only commands such as listing worktrees still run.
 
 Example:
 
@@ -505,7 +396,7 @@ If the folder already exists, the app appends a number:
 modernization-unified-masthead-review-ju-2
 ```
 
-Folder names are sanitized for Windows and macOS paths.
+Folder names are sanitized for Windows paths.
 
 ---
 
@@ -517,20 +408,9 @@ Before removing a worktree, the app checks:
 git -C <worktreePath> status --porcelain
 ```
 
-If uncommitted changes exist, the app shows the changed files and asks for explicit confirmation before running force removal.
+If uncommitted changes exist, the confirmation dialog lists the changed files. **Remove** stays disabled until you tick **Discard these uncommitted changes**.
 
-Example:
-
-```text
-WARNING: This worktree has uncommitted changes.
-
- M src/App.cs
-?? temp.txt
-
-Force remove this worktree and discard these changes? [y/N]:
-```
-
-Cancelling at that prompt leaves the worktree untouched.
+Cancelling the dialog leaves the worktree untouched.
 
 ---
 
@@ -618,17 +498,8 @@ Then add the `repos.json` rule manually.
 
 First verify Git works outside the app.
 
-Windows:
-
 ```powershell
 cd C:\Develop\example-repo
-git fetch --verbose --progress origin
-```
-
-macOS:
-
-```bash
-cd /Users/yourname/Develop/example-repo
 git fetch --verbose --progress origin
 ```
 
@@ -642,16 +513,7 @@ git remote -v
 
 If you use HTTPS, verify Git Credential Manager or your credential store is configured.
 
-Windows:
-
 ```powershell
-git credential-manager --version
-git config --global credential.helper manager
-```
-
-macOS:
-
-```bash
 git credential-manager --version
 git config --global credential.helper manager
 ```
@@ -693,25 +555,6 @@ If needed, use the full path to `code.cmd`.
 
 ---
 
-### VS Code does not open on macOS
-
-Check:
-
-```bash
-which code
-code --version
-```
-
-If `code` is not found, open VS Code and install the shell command:
-
-```text
-Command Palette → Shell Command: Install 'code' command in PATH
-```
-
-Then restart your terminal and try again.
-
----
-
 ### Windsurf does not open on Windows
 
 Check:
@@ -736,19 +579,6 @@ Example:
 
 ---
 
-### Windsurf does not open on macOS
-
-Check:
-
-```bash
-which windsurf
-windsurf --version
-```
-
-If the command is missing, install or enable the Windsurf command-line launcher, then restart your terminal.
-
----
-
 ### Worktree removal fails
 
 Close any editor, terminal, or running process inside the worktree folder.
@@ -761,19 +591,8 @@ Also make sure the utility itself is not running from inside the worktree being 
 
 Recommended layout:
 
-Windows:
-
 ```text
 C:\Develop
-├── WorktreeReviewTool
-├── example-repo
-└── example-repo-review-ju
-```
-
-macOS:
-
-```text
-/Users/yourname/Develop
 ├── WorktreeReviewTool
 ├── example-repo
 └── example-repo-review-ju
@@ -855,11 +674,9 @@ dotnet publish -c Release
 
 Possible future improvements include:
 
-- arrow-key menu selection
 - repository search/filter
 - worktree search/filter
 - support for more editors
-- optional GUI version
 - unit tests for branch name sanitization
 - unit tests for Git worktree parsing
 - automatic cleanup of stale worktrees
